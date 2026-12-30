@@ -22,6 +22,9 @@ requirements:
     - geoalchemy2
     - hydroeval
     - requests
+    - s3fs
+    - xarray
+    - zarr
   npm:
 
 post:

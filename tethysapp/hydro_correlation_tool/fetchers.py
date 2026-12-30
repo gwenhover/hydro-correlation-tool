@@ -51,7 +51,13 @@ def get_usgs_daily_discharge(usgs_id, start, end, api_key=None):
 # for the hourly product the old code fetched). Opening costs ~1.5s, so pay
 # it once on the first click, not on every click.
 _geoglows_daily_ds = None
-NWM_URL = "https://nwm-api-v2-9f6idmxh.uc.gateway.dev/retrospectives"
+# NWM v3 retrospective (CHRTOUT) on the NOAA Open Data bucket: public, read
+# anonymously. Opened lazily like the GEOGLOWS store above, so a per-reach
+# select downloads only the chunks that reach needs. This replaced a call to
+# the BYU NWM BigQuery API, which was billed per request.
+NWM_ZARR_URL = "s3://noaa-nwm-retrospective-3-0-pds/CONUS/zarr/chrtout.zarr"
+_nwm_ds = None
+_nwm_ds_lock = threading.Lock()
 
 
 def _get_geoglows_daily_ds():
@@ -99,32 +105,36 @@ def get_geoglows_retrospective(river_id, start, end):
     }
     
 
-def _nwm_daily_series(river_id, start, end, api_key):
-    nwm_params = {
-        'reach_id': river_id,
-        'start_time': start,
-        'end_time': end,
-        'output_format': 'csv'}
-    
-    r=requests.get(NWM_URL,
-                       params=nwm_params,
-                       headers={'x-api-key': api_key},
-                       timeout=60)
-    r.raise_for_status()
-    df = pd.read_csv(io.StringIO(r.text))
-    if ("time" not in df.columns):
+def _get_nwm_ds():
+    global _nwm_ds
+    if _nwm_ds is None:
+        with _nwm_ds_lock:
+            if _nwm_ds is None:
+                import xarray as xr
+                _nwm_ds = xr.open_zarr(NWM_ZARR_URL, storage_options={"anon": True})
+    return _nwm_ds
+
+
+def _nwm_daily_series(river_id, start, end):
+    streamflow = _get_nwm_ds()["streamflow"]
+    try:
+        series = streamflow.sel(feature_id=int(river_id))
+    except KeyError as e:
+        print("Invalid NWM reach ID: " + repr(e))
         return (None, "error")
-    df["time"] = pd.to_datetime(df["time"])
-    daily = df.set_index("time")["streamflow"].resample("D").mean().dropna()
-    
+    # Hourly on S3; the app works in daily means, as the API path did.
+    daily = series.sel(time=slice(start, end)).to_series().resample("D").mean().dropna()
+
     return (
         tuple(daily.index.strftime("%Y-%m-%d")),
-        tuple(daily),
+        tuple(float(v) for v in daily),
     )
-def get_nwm_retrospective(river_id, start, end, api_key):
 
+
+def get_nwm_retrospective(river_id, start, end, api_key=None):
+    # api_key is accepted so existing callers keep working; it is not used.
     try: 
-        dates, daily = _nwm_daily_series(river_id, start, end, api_key)
+        dates, daily = _nwm_daily_series(river_id, start, end)
         
     except Exception as e:
         print("NWM retrospective fetch failed:", repr(e))
