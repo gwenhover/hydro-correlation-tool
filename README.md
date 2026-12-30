@@ -53,7 +53,6 @@ These instructions are for developers running their own instance. Curators don't
 4. Set the API keys:
    ```
    tethys app_settings set hydro_correlation_tool "MapBox PK Token" <token> # Required, comes from BYU, reach out to Dan Ames or Jerson Garcia for access
-   tethys app_settings set hydro_correlation_tool "NWM API Token"   <token> # Required, comes from BYU, reach out to Dan Ames or Sujan Chandra Mondol for access
    tethys app_settings set hydro_correlation_tool "USGS API Token"  <token> # Optional, can request access at https://api.waterdata.usgs.gov/signup/
    ```
 5. Create tables + seed ~9,100 rows (slow, don't Ctrl-C):

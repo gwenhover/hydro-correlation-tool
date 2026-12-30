@@ -26,7 +26,7 @@ flowchart TD
     CLICK -. "user may pick other reaches on the map" .-> CLICK
 
     CLICK --> USGS["USGS daily discharge<br/>get_gage_info · dataretrieval"]
-    CLICK --> NWM["NWM v3 retrospective<br/>get_reach_info · NWM API"]
+    CLICK --> NWM["NWM v3 retrospective<br/>get_reach_info · S3 zarr"]
     CLICK --> GEO["GEOGLOWS v2 retrospective<br/>get_reach_info · S3 zarr"]
     USGS <--> CACHE
     NWM <--> CACHE
@@ -70,7 +70,7 @@ flowchart TD
 | **NEW** Pre-download DA tables | `fetchers.py` `ensure_da_reference_tables` | NHDPlusV2 VAA, GEOGLOWS v2 model table | App workspace `da_reference/` |
 | Map | `controllers.py` `db_get_gage`, `main.js` | `gage_mapping`, `unreachable_gages.csv` | — |
 | **NEW** Find a gage | `main.js` gage search control (`find_gages`, `open_search_match`), `main.css` | Gage features already loaded for the map | — (opens the gage with `select_gage`) |
-| Fetch series | `controllers.py` `get_gage_info` / `get_reach_info`, `fetchers.py` | Cache first, then USGS / NWM API / GEOGLOWS S3 | `retrospective_cache` (temporary errors are not cached) |
+| Fetch series | `controllers.py` `get_gage_info` / `get_reach_info`, `fetchers.py` | Cache first, then USGS / NWM S3 / GEOGLOWS S3 | `retrospective_cache` (temporary errors are not cached) |
 | KGE | `controllers.py` `compute_kge` | `retrospective_cache` | — (recalculated every time) |
 | **NEW** DA Analysis | `controllers.py` `da_analysis`, `da_analysis.py`, `main.js` `display_da` | `usgs_drainage_area` (USGS API on a miss), DA reference tables | `usgs_drainage_area` |
 | Save and Verify | `controllers.py` `save_and_verify`, **NEW** NWM and GEOGLOWS reason dropdowns in the Save popup (`home.html`, `main.js`) | Staged IDs, KGE, **NEW** reason + comment per model | `gage_mapping`, **NEW** `verification_log` (same transaction) |

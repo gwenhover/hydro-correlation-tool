@@ -33,8 +33,8 @@ class App(TethysAppBase):
             CustomSetting(
                 name='NWM API Token',
                 type=CustomSetting.TYPE_STRING,
-                description='The key for the NWM API',
-                required=True
+                description='No longer used: NWM retrospective data is read from the public NOAA S3 bucket.',
+                required=False
             ),
             CustomSetting(
                 name='Headwater Threshold',
